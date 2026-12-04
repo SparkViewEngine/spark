@@ -1,5 +1,6 @@
 # This workflow will build a .NET project
 # For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-net
+# Packages are published on nuget.org see: https://learn.microsoft.com/en-gb/nuget/nuget-org/trusted-publishing 
 
 name: Release to NuGet
 
@@ -9,9 +10,9 @@ on:
 
 jobs:
   build:
-    
+    permissions:
+      id-token: write  # enable GitHub OIDC token issuance for this job
     runs-on: windows-latest
-
     steps:
     - uses: actions/checkout@v4
     - name: Setup .NET
@@ -22,8 +23,12 @@ jobs:
       run: |
         cd src
         dotnet pack spark-pack.slnf --include-symbols --output nupkgs
+    - name: NuGet login
+      uses: NuGet/login@v1
+      id: login
+      with:
+        user: ${{ secrets.NUGET_USER }}
     - name: Push to NuGet
       run: |
         cd src/nupkgs
-        dotnet nuget push "**/*.nupkg" --api-key ${{secrets.NUGET_API_KEY}} --source https://api.nuget.org/v3/index.json
-    
+        dotnet nuget push "**/*.nupkg" --api-key ${{steps.login.outputs.NUGET_API_KEY}} --source https://api.nuget.org/v3/index.json
